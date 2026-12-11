@@ -1,0 +1,70 @@
+55AA                   					 --> Fixed frame header (2B)
+4F010000           					 --> Data length (4B)
+4100                    					--> Frame upload time (2B)
+FFBFD53D           					--> Range resolution (4B) RangeRes
+66D2973C          					 --> Velocity resolution (4B) VelRes        0.0185329
+FF69793F             					--> Azimuth compensation (4B)
+FF69793F             					--> Horizontal angle compensation (4B)
+0F                        					  --> Data upload type (1B). Protocol updated: BSD upload added. 00001111; bit4 indicates BSD information to be uploaded.
+01                        					 --> Point cloud protocol (1B)
+1400  		、 					 --> (20 static points)
+00 00 00 00 00 0A 00 A6 00 00 00    -->   Idx1(2B)+Idx2(1B)+Idx2Rslt(2B)+Idx3(1B)+Idx4(1B)+ pow2dLog (4B)
+27 00 29 29 04 75 00 85 00 00 00               
+2C 00 37 37 04 7B 00 87 00 00 00              
+30 00 34 34 04 79 00 88 00 00 00
+30 00 37 37 04 7C 00 89 00 00 00
+34 00 38 38 04 00 00 87 00 00 00
+A5 00 61 61 00 79 00 A0 00 00 00
+A4 00 64 64 00 7A 00 9F 00 00 00
+A8 00 60 60 00 7A 00 9F 00 00 00
+A4 00 64 64 00 7A 00 9F 00 00 00
+A8 00 60 60 00 7A 00 9F 00 00 00
+A7 00 63 63 00 7A 00 A0 00 00 00
+B0 00 60 60 00 7A 00 93 00 00 00
+B3 00 60 60 00 7A 00 94 00 00 00
+C0 00 5C 5C 00 76 00 94 00 00 00
+C0 00 60 60 00 77 00 97 00 00 00
+C4 00 60 60 00 78 00 94 00 00 00
+F9 00 EC EC 00 7F 00 9D 00 00 00
+FC 00 EC EC 00 7F 00 9C 00 00 00
+13 01 E8 E8 00 7E 00 8B 00 00 00
+02                          --> Cluster point protocol (1B)
+03 00                    --> Number of cluster points (2B)
+00 00 26 43 00 00 C4 42 55 55 C5 C0 00 00 00 00  --> rIdxMean(4B)+vIdxMean(4B)+phiIdxMean(4B)+thetaIdxMean(4B)
+00 55 55 41 43 55 55 BD 42 00 00 10 C1 00 00 00 
+00 00 80 7A 43 00 00 6C 43 00 00 80 BF 00 00 00 
+03                            --> Tracking point protocol (1B)
+02 00                       --> Number of tracking points (2B)
+03 23 6C D2 41 F1 69 07 BF 00 00 00 00                   -->  id (1B)+x(4B)+y(4B)+z(4B)
+06 9A DA 87 41 B2 82 E5 BF 00 00 00 00
+08                             --> New BSD protocol (1B)
+0A                            --> Starting vehicle speed
+00                            --> Own vehicle speed
+00 00 00 00            --> Left lane line
+00 00 00 00            --> Right lane line
+00 00                       --> Level-1 warning, Level-2 warning
+
+
+
+Range calculation:
+	RangeIdx is of uint16 type (0-744). After obtaining the index Idx1, multiply it directly by the range resolution.
+	Range = Idx1 * RangeRes (range resolution denoted by RangeRes)
+Velocity calculation:
+	Idx2Rslt is of int16 type (-3328 to 3328). After obtaining the index Idx2Rslt, multiply it directly by the velocity resolution.
+	Vel = Idx2Rslt * VelRes (velocity resolution denoted by VelRes)
+Note: moving away is positive velocity; approaching is negative velocity.
+
+
+Horizontal Angle calculation:
+	Idx3 range (0-127). After obtaining the index, determine the interval: 0-63 is positive angle, 64-127 is negative angle.
+Positive angle calculation:
+	asin(Idx3*AngleErrAzi/64)*180/pi (unit: degree)
+Negative angle calculation:
+	asin((Idx3-128) *AngleErrAzi /64)*180/pi (unit: degree)
+
+Pitch Angle calculation: (no height information; always outputs 0)
+	Idx4 range (0-127). After obtaining the index, determine the interval: 0-63 is positive angle, 64-127 is negative angle.
+Positive angle calculation:
+	asin(Idx4*AngleErrEle/64)*180/pi (unit: degree)
+Negative angle calculation:
+	asin((Idx4-128) *AngleErrEle/64)*180/pi (unit: degree)
